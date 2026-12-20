@@ -1,4 +1,4 @@
-# aurora-kernel-WSL2-v3-7.4
+# aurora-kernel-WSL2-fedora-v4-7.4
 
 ![Xanmod MAIN](https://github.com/Locietta/xanmod-kernel-WSL2/actions/workflows/MAIN.yml/badge.svg?branch=main)
 ![Xanmod LTS](https://github.com/Locietta/xanmod-kernel-WSL2/actions/workflows/LTS.yml/badge.svg?branch=main)
