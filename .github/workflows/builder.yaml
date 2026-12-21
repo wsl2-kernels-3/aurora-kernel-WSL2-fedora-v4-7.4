@@ -15,7 +15,9 @@ jobs:
     timeout-minutes: 120
 
     env:
-      KERNEL_URL: https://github.com/torvalds/linux/archive/refs/tags/v7.4.zip
+      KERNEL_REPO: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
+      KERNEL_TAG: v7.4
+      KERNEL_BRANCH: aurora-fedora-7.4.0
       KERNEL_DIR: kernel-source
       CONFIG_FILE: configs/config-wsl.MAIN
 
@@ -37,31 +39,23 @@ jobs:
             cpio \
             kmod \
             dwarves \
-            git \
-            curl \
-            unzip
+            git
 
-      - name: Download Linux Kernel Source
+      - name: Clone Linux Stable Kernel Source
         run: |
-          set -euo pipefail
+          git clone "$KERNEL_REPO" "$KERNEL_DIR"
+          cd "$KERNEL_DIR"
 
-          curl -fL "$KERNEL_URL" -o linux-kernel.zip
+          git checkout -b "$KERNEL_BRANCH" "$KERNEL_TAG"
 
-          unzip -q linux-kernel.zip
-
-          mv linux-7.4-rc1 "$KERNEL_DIR"
-
-          rm linux-kernel.zip
-
-          echo "Kernel source: v7.4-rc1"
-          echo "Kernel release: $(make -s -C "$KERNEL_DIR" kernelrelease)"
+          echo "Kernel commit: $(git rev-parse HEAD)"
+          echo "Kernel version: $(make -s kernelrelease)"
 
       - name: Configure Kernel
         run: |
           set -euo pipefail
 
           test -f "$CONFIG_FILE"
-
           cp "$CONFIG_FILE" "$KERNEL_DIR/.config"
 
           make -C "$KERNEL_DIR" olddefconfig
@@ -78,18 +72,15 @@ jobs:
 
       - name: Prepare Artifacts
         run: |
-          set -euo pipefail
-
           mkdir -p dist
 
           cp "$KERNEL_DIR/arch/x86/boot/bzImage" dist/bzImage
 
-          echo "v7.4-rc1" > dist/kernel-version.txt
-
-          echo "$KERNEL_URL" > dist/kernel-source.txt
+          git -C "$KERNEL_DIR" rev-parse HEAD \
+            > dist/kernel-commit.txt
 
           make -s -C "$KERNEL_DIR" kernelrelease \
-            > dist/kernel-release.txt
+            > dist/kernel-version.txt
 
           sha256sum dist/bzImage > dist/bzImage.sha256
 
